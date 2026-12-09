@@ -1,0 +1,16 @@
+ikna uses no third-party Anki code beyond the re-implemented message schema.
+
+Schema origin
+  proto/ankiweb.proto
+    Derived from:  ankitects/anki — proto/anki/decks.proto, scheduler.proto,
+                   search.proto, notes.proto, cards.proto, notetypes.proto,
+                   collection.proto
+    Copyright:     Ankitects Pty Ltd and contributors
+    License:       GNU AGPL v3 or later
+    Transport:     endpoint paths, host routing and session handling were
+                   determined by observing AnkiWeb, and are documented here
+                   for interoperability.
+
+Trademarks
+  "Anki" and "AnkiWeb" are trademarks of Ankitects Pty Ltd. This project is
+  unofficial and is not affiliated with or endorsed by Ankitects Pty Ltd.

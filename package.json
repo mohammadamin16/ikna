@@ -38,5 +38,21 @@
     "proto",
     "README.md",
     "docs"
+  ],
+  "license": "AGPL-3.0-or-later",
+  "author": "Mohammad Amin",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mohammadamin16/ikna.git"
+  },
+  "homepage": "https://github.com/mohammadamin16/ikna#readme",
+  "keywords": [
+    "anki",
+    "ankiweb",
+    "protobuf",
+    "client",
+    "api",
+    "flashcards",
+    "srs"
   ]
 }

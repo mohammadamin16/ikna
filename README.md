@@ -195,6 +195,22 @@ npm test          # offline decode checks against fixtures/
 npm run build     # tsc → dist/
 ```
 
+## Relationship to `hafez`
+
+This is the data layer for [**hafez**](https://github.com/mohammadamin16/hafez), a React Native client for
+Anki. AnkiWeb gives you a typed backend but no published contract, so the schema and transport live here.
+
+## License & attribution
+
+AGPL-3.0-or-later. The data model is derived from Anki's own protobuf definitions
+([`ankitects/anki`](https://github.com/ankitects/anki) → `proto/anki/*.proto`), © Ankitects Pty Ltd and
+contributors, AGPL-3.0. The HTTP transport (endpoint paths, host routing, session handling) was determined
+by observing AnkiWeb and is documented here for interoperability. See [`LICENSE`](LICENSE) and
+[`NOTICE`](NOTICE).
+
+"Anki" and "AnkiWeb" are trademarks of Ankitects Pty Ltd. This project is unofficial and not affiliated
+with or endorsed by Ankitects Pty Ltd.
+
 ## Caveats
 
 * This is an **undocumented, internal API**: AnkiWeb can change it without notice. The frontend
