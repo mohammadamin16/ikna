@@ -28,7 +28,8 @@ function sessionFromEnvOrFile(): Record<string, string> | undefined {
 }
 
 function makeClient(browser?: BrowserName) {
-  const cookies = sessionFromEnvOrFile() ?? (browser || process.env.ANKIWEB_BROWSER ? importCookies({ browser: browser ?? (process.env.ANKIWEB_BROWSER as BrowserName) }) : undefined);
+  const environment = browser ?? (process.env.ANKIWEB_BROWSER as BrowserName | undefined);
+  const cookies = sessionFromEnvOrFile() ?? (environment ? importCookies({ browser: environment }) : undefined);
   const client = new AnkiWeb({
     cookies,
     baseUrl: process.env.ANKIWEB_HOST,
