@@ -1,0 +1,1125 @@
+syntax = "proto3";
+
+// Auto-recovered from the ankiweb.net frontend bundle.
+// Every /svc/* endpoint: POST, Content-Type application/octet-stream, body = proto-encoded request.
+
+package ankiweb;
+
+enum LoginResponseStatus {
+  LOGIN_RESPONSE_STATUS_UNKNOWN = 0;
+  LOGIN_RESPONSE_STATUS_AUTHENTICATED = 1;
+  LOGIN_RESPONSE_STATUS_INVALID_USER = 2;
+  LOGIN_RESPONSE_STATUS_INVALID_PASS = 3;
+}
+
+enum SettingsResult {
+  SETTINGS_RESULT_UNKNOWN = 0;
+  SETTINGS_RESULT_PASSWORD_CHANGED = 1;
+  SETTINGS_RESULT_EMAIL_CHANGED = 2;
+  SETTINGS_RESULT_INVALID_CURRENT_PASSWORD = 3;
+  SETTINGS_RESULT_INVALID_EMAIL = 4;
+  SETTINGS_RESULT_EMAIL_UNAVAILABLE = 5;
+  SETTINGS_RESULT_SPAM_REPORT = 6;
+}
+
+enum RemoveAccountStatus {
+  REMOVE_ACCOUNT_STATUS_UNKNOWN = 0;
+  REMOVE_ACCOUNT_STATUS_VALID_PASSWORD_REQUIRED = 1;
+  REMOVE_ACCOUNT_STATUS_IN_PROGRESS = 2;
+  REMOVE_ACCOUNT_STATUS_FINISHED = 3;
+}
+
+enum SignupStatus {
+  SIGNUP_STATUS_UNKNOWN = 0;
+  SIGNUP_STATUS_SUCCESS = 1;
+  SIGNUP_STATUS_USERNAME_INVALID = 2;
+  SIGNUP_STATUS_USERNAME_TAKEN = 3;
+  SIGNUP_STATUS_SPAM_EMAIL = 4;
+}
+
+enum SendingProgress {
+  SENDING_PROGRESS_UNKNOWN = 0;
+  SENDING_PROGRESS_SENDING = 1;
+  SENDING_PROGRESS_DELIVERED = 2;
+  SENDING_PROGRESS_SPAM = 3;
+  SENDING_PROGRESS_QUOTA = 4;
+  SENDING_PROGRESS_OTHER_DELAY = 5;
+  SENDING_PROGRESS_FAILED = 6;
+}
+
+enum SendResetEmailResult {
+  SEND_RESET_EMAIL_RESULT_UNKNOWN = 0;
+  SEND_RESET_EMAIL_RESULT_THROTTLED = 1;
+  SEND_RESET_EMAIL_RESULT_INVALID_EMAIL = 2;
+  SEND_RESET_EMAIL_RESULT_SUCCESS = 4;
+}
+
+enum SetNewPasswordResult {
+  SET_NEW_PASSWORD_RESULT_UNKNOWN = 0;
+  SET_NEW_PASSWORD_RESULT_INVALID_TOKEN = 1;
+  SET_NEW_PASSWORD_RESULT_SUCCESS = 2;
+}
+
+enum DeckShareState {
+  DECK_SHARE_STATE_NO_ACTIVE_SHARE = 0;
+  DECK_SHARE_STATE_WAITING = 1;
+  DECK_SHARE_STATE_IN_PROGRESS = 2;
+  DECK_SHARE_STATE_SUCCESS = 3;
+  DECK_SHARE_STATE_TOO_LARGE = 4;
+  DECK_SHARE_STATE_UNKNOWN_ERROR = 5;
+}
+
+enum ClearReviewsMode {
+  CLEAR_REVIEWS_MODE_UNKNOWN = 0;
+  CLEAR_REVIEWS_MODE_ALL_REVIEWS_BY_USER = 1;
+  CLEAR_REVIEWS_MODE_ALL_REVIEWS_ON_DECKS_OF_USER = 2;
+}
+
+enum EmailStatusAction {
+  EMAIL_STATUS_ACTION_VIEW = 0;
+  EMAIL_STATUS_ACTION_SEND_EMAIL = 1;
+  EMAIL_STATUS_ACTION_REMOVE_SPAM_BLOCK = 2;
+}
+
+enum UserUploadStatus {
+  USER_UPLOAD_STATUS_UNSPECIFIED = 0;
+  USER_UPLOAD_STATUS_NO_USER = 1;
+  USER_UPLOAD_STATUS_TOO_NEW = 2;
+  USER_UPLOAD_STATUS_CAN_UPLOAD = 3;
+}
+
+message AccountLoginRequest {
+  string username = 1;
+  string password = 2;
+}
+
+message AccountLoginResponse {
+  LoginResponseStatus status = 1;
+  string token = 2;
+}
+
+message AccountCheckTermsRequest {
+}
+
+message AccountCheckTermsResponse {
+  bool needs_to_confirm = 1;
+}
+
+message AccountConfirmTermsRequest {
+  bool agree_to_terms = 1;
+}
+
+message AccountConfirmTermsResponse {
+}
+
+message AccountGetSettingsRequest {
+}
+
+message AccountGetSettingsResponse {
+  string current_email = 1;
+}
+
+message AccountUpdateSettingsRequest {
+  string current_password = 1;
+  oneof change {
+    string new_password = 2;
+    string new_email = 3;
+  }
+}
+
+message AccountUpdateSettingsResponse {
+  SettingsResult result = 1;
+}
+
+message AccountTotalMediaRequest {
+}
+
+message AccountTotalMediaResponse {
+  uint64 total_bytes = 1;
+}
+
+message AccountRemoveAccountRequest {
+  string current_password = 1;
+}
+
+message AccountRemoveAccountResponse {
+  RemoveAccountStatus status = 1;
+  uint32 media_removed = 2;
+}
+
+message AccountSignupRequest {
+  string username = 1;
+  string password = 2;
+}
+
+message AccountSignupResponse {
+  SignupStatus status = 1;
+  string ankiuser_login_token = 2;
+}
+
+message EmailSendingStatus {
+  int64 updated = 1;
+  SendingProgress progress = 2;
+  string email = 3;
+}
+
+message AccountVerifyEmailRequest {
+  string token = 1;
+}
+
+message AccountVerifyEmailResponse {
+  oneof state {
+    bool token_verified = 1;
+    EmailSendingStatus sending_status = 2;
+  }
+}
+
+message AccountResendVerificationRequest {
+  string hkey = 1;
+}
+
+message AccountResendVerificationResponse {
+  bool throttled = 1;
+}
+
+message AccountResetPasswordRequest {
+  oneof action {
+    string email_to = 1;
+    string check_token = 2;
+    NewPassword new_password = 3;
+  }
+}
+
+message AccountResetPasswordResponse {
+  oneof result {
+    SendResetEmailResult send_email = 1;
+    bool token_ok = 2;
+    SetNewPasswordResult set_new_password = 3;
+  }
+}
+
+message NewPassword {
+  string token = 1;
+  string new_password = 2;
+}
+
+message AccountGetAccountStatusRequest {
+}
+
+message AccountGetAccountStatusResponse {
+  bool logged_in = 1;
+  string redirect_to = 2;
+}
+
+message DeckShareMetadata {
+  string title = 1;
+  string tags = 2;
+  string support_url = 3;
+  string description = 4;
+  int64 deck_id = 5;
+  uint32 shared_id = 6;
+}
+
+message DecksDeckShareInfoRequest {
+  int64 deck_id = 1;
+}
+
+message DecksDeckShareInfoResponse {
+  DeckShareMetadata metadata = 1;
+  bool is_large_user = 2;
+  uint32 share_count = 3;
+}
+
+message DecksDeckShareRequest {
+  DeckShareMetadata metadata = 1;
+  bool confirm_copyright = 2;
+}
+
+message DecksDeckShareResponse {
+}
+
+message DecksDeckShareStateRequest {
+}
+
+message DecksDeckShareStateResponse {
+  DeckShareState state = 1;
+  uint32 shared_id = 2;
+}
+
+message Ordinal {
+  uint32 val = 1;
+}
+
+message NotetypeField {
+  Ordinal ord = 1;
+  string name = 2;
+  NotetypeFieldConfig config = 5;
+}
+
+message NotetypeFieldConfig {
+  bool sticky = 1;
+  bool rtl = 2;
+  string font_name = 3;
+  uint32 font_size = 4;
+  string description = 5;
+  bool plain_text = 6;
+  bool collapsed = 7;
+  bool exclude_from_search = 8;
+  int64 id = 9;
+  uint32 tag = 10;
+  bool prevent_deletion = 11;
+  bytes other = 255;
+}
+
+message Notetype {
+  int64 id = 1;
+  string name = 2;
+}
+
+message EditorAddOrUpdateRequest {
+  repeated string fields = 1;
+  string tags = 2;
+  oneof mode {
+    AddOrUpdateRequest_AddMode add = 3;
+    AddOrUpdateRequest_EditMode edit = 4;
+  }
+}
+
+message AddOrUpdateRequest_AddMode {
+  int64 notetype_id = 1;
+  int64 deck_id = 2;
+}
+
+message AddOrUpdateRequest_EditMode {
+  int64 note_id = 1;
+}
+
+message EditorAddOrUpdateResponse {
+}
+
+message EditorGetNoteInfoRequest {
+  int64 note_id = 1;
+}
+
+message EditorGetNoteInfoResponse {
+  repeated string fields = 1;
+  repeated NotetypeField notetype_fields = 2;
+  string tags = 3;
+}
+
+message MediaFile {
+  string filename = 1;
+  uint32 size = 2;
+  uint32 modified_secs = 3;
+}
+
+message DeckTreeNode {
+  int64 deck_id = 1;
+  string name = 2;
+  repeated DeckTreeNode children = 3;
+  uint32 level = 4;
+  bool collapsed = 5;
+  uint32 review_count = 6;
+  uint32 learn_count = 7;
+  uint32 new_count = 8;
+  uint32 intraday_learning = 9;
+  uint32 interday_learning_uncapped = 10;
+  uint32 new_uncapped = 11;
+  uint32 review_uncapped = 12;
+  uint32 total_in_deck = 13;
+  uint32 total_including_children = 14;
+  bool filtered = 16;
+}
+
+message DeckRef {
+  int64 id = 1;
+  string name = 2;
+}
+
+message MemoryState {
+  float stability = 1;
+  float difficulty = 2;
+}
+
+message SchedulingState {
+  oneof kind {
+    SchedulingStateNormal normal = 1;
+    SchedulingStateFiltered filtered = 2;
+  }
+  string custom_data = 3;
+}
+
+message SchedulingStateNew {
+  uint32 position = 1;
+}
+
+message SchedulingStateLearning {
+  uint32 remaining_steps = 1;
+  uint32 scheduled_secs = 2;
+  uint32 elapsed_secs = 3;
+  MemoryState memory_state = 6;
+}
+
+message SchedulingStateReview {
+  uint32 scheduled_days = 1;
+  uint32 elapsed_days = 2;
+  float ease_factor = 3;
+  uint32 lapses = 4;
+  bool leeched = 5;
+  MemoryState memory_state = 6;
+}
+
+message SchedulingStateRelearning {
+  SchedulingStateReview review = 1;
+  SchedulingStateLearning learning = 2;
+}
+
+message SchedulingStateNormal {
+  oneof kind {
+    SchedulingStateNew new = 1;
+    SchedulingStateLearning learning = 2;
+    SchedulingStateReview review = 3;
+    SchedulingStateRelearning relearning = 4;
+  }
+}
+
+message SchedulingStatePreview {
+  uint32 scheduled_secs = 1;
+  bool finished = 2;
+}
+
+message SchedulingStateReschedulingFilter {
+  SchedulingStateNormal original_state = 1;
+}
+
+message SchedulingStateFiltered {
+  oneof kind {
+    SchedulingStatePreview preview = 1;
+    SchedulingStateReschedulingFilter rescheduling = 2;
+  }
+}
+
+message NextStates {
+  SchedulingState current = 1;
+  SchedulingState again = 2;
+  SchedulingState hard = 3;
+  SchedulingState good = 4;
+  SchedulingState easy = 5;
+}
+
+message DecksDeckListInfoRequest {
+  int32 minutes_west_of_utc = 1;
+}
+
+message DecksDeckListInfoResponse {
+  DeckTreeNode top_node = 1;
+  int64 current_deck_id = 2;
+  uint32 collection_size_bytes = 3;
+  uint64 media_size_bytes = 4;
+}
+
+message SearchRequest {
+  string search = 1;
+}
+
+message SearchResponse {
+  repeated SearchNote notes = 1;
+  string error = 2;
+}
+
+message SearchNote {
+  int64 note_id = 1;
+  string joined_fields = 2;
+}
+
+message DecksSelectDeckRequest {
+  int64 deck_id = 1;
+}
+
+message DecksSelectDeckResponse {
+}
+
+message DecksRemoveDeckRequest {
+  int64 deck_id = 1;
+}
+
+message DecksRemoveDeckResponse {
+}
+
+message DecksRenameDeckRequest {
+  int64 deck_id = 1;
+  string new_name = 2;
+}
+
+message DecksRenameDeckResponse {
+  string error = 1;
+}
+
+message StudyGetDeckLimitsRequest {
+}
+
+message StudyGetDeckLimitsResponse {
+  uint32 new = 1;
+  uint32 review = 2;
+  string error = 3;
+  bool new_cards_ignore_review_limit = 4;
+}
+
+message StudySetDeckLimitsRequest {
+  uint32 new = 1;
+  uint32 review = 2;
+  bool new_cards_ignore_review_limit = 3;
+}
+
+message StudySetDeckLimitsResponse {
+}
+
+message EditorGetNotetypeFieldsRequest {
+  int64 notetype_id = 1;
+}
+
+message EditorGetNotetypeFieldsResponse {
+  repeated NotetypeField fields = 1;
+}
+
+message EditorGetInfoForAddingRequest {
+}
+
+message EditorGetInfoForAddingResponse {
+  repeated Notetype notetypes = 1;
+  repeated DeckRef decks = 2;
+  int64 current_deck_id = 3;
+  int64 current_notetype_id = 4;
+  repeated NotetypeField fields = 5;
+}
+
+message StudyCardsRequest {
+  CardAnswer answer = 1;
+  int64 next_card_id = 2;
+}
+
+message StudyCardsResponse {
+  uint32 sched_ver = 1;
+  repeated QueuedCard cards = 2;
+  uint32 new_count = 3;
+  uint32 learn_count = 4;
+  uint32 review_count = 5;
+}
+
+message CardAnswer {
+  int64 card_id = 1;
+  uint32 answer_button = 2;
+  uint32 time_taken_millis = 3;
+  int64 answered_at_millis = 4;
+  SchedulingState current_state = 5;
+  SchedulingState next_state = 6;
+}
+
+message QueuedCard {
+  int64 card_id = 1;
+  string question = 2;
+  string answer = 3;
+  uint32 count_index = 4;
+  repeated string button_labels = 5;
+  int64 note_id = 6;
+  uint32 template_index = 7;
+  NextStates next_states = 8;
+}
+
+message DecksCreateDeckRequest {
+  string name = 1;
+}
+
+message DecksCreateDeckResponse {
+}
+
+message StudyUpgradeSchedulerRequest {
+  bool v3 = 1;
+}
+
+message StudyUpgradeSchedulerResponse {
+}
+
+message RevlogExportOptions {
+  uint32 min_revlogs = 1;
+  uint32 max_users = 2;
+}
+
+message RadminLookupUsersRequest {
+  repeated string search = 1;
+}
+
+message RadminLookupUsersResponse {
+  repeated UserMatch matched_users = 1;
+  UserInfo first_match = 2;
+  bool ip_match = 3;
+}
+
+message UserMatch {
+  uint32 id = 1;
+  string name = 2;
+}
+
+message RadminGetUserInfoRequest {
+  uint32 user_id = 1;
+}
+
+message RadminGetUserInfoResponse {
+  UserInfo user = 1;
+}
+
+message UserInfo {
+  uint32 id = 1;
+  string name = 2;
+  string first_access = 3;
+  string last_access = 4;
+  string ip = 5;
+  uint32 collection_bytes = 6;
+  uint64 media_bytes = 7;
+  repeated UserSyncer syncers = 8;
+  uint32 shared_items = 9;
+  uint32 shared_reviews = 10;
+  string last_note = 11;
+  string email_verified = 12;
+  string removed_at = 13;
+  uint32 shard = 14;
+}
+
+message UserSyncer {
+  string rust_id = 1;
+  string client_id = 2;
+  string last_sync = 3;
+}
+
+message RadminGetCollectionBackupsRequest {
+  uint32 user_id = 1;
+}
+
+message RadminGetCollectionBackupsResponse {
+  repeated CollectionBackup backups = 1;
+}
+
+message CollectionBackup {
+  string id = 1;
+  string ts = 2;
+  uint32 size = 3;
+}
+
+message RadminRestoreCollectionBackupRequest {
+  uint32 user_id = 1;
+  string version = 2;
+}
+
+message RadminRestoreCollectionBackupResponse {
+}
+
+message RadminAllSharedItemsRequest {
+  uint32 user_id = 1;
+}
+
+message RadminAllSharedItemsResponse {
+  repeated SharedItem items = 1;
+  repeated SharedReview reviews = 2;
+}
+
+message SharedItem {
+  uint32 id = 1;
+  string name = 2;
+  uint32 downloads = 3;
+}
+
+message SharedReview {
+  uint32 ts = 1;
+  string text = 2;
+  bool thumbs_up = 3;
+}
+
+message RadminClearReviewsRequest {
+  uint32 user_id = 1;
+  ClearReviewsMode mode = 2;
+}
+
+message RadminClearReviewsResponse {
+}
+
+message RadminEmailStatusRequest {
+  string email = 1;
+  EmailStatusAction action = 2;
+}
+
+message RadminEmailStatusResponse {
+  string sent = 1;
+  string changed = 2;
+  string verified = 3;
+  string state = 4;
+}
+
+message RadminSupportNotesRequest {
+  uint32 user_id = 1;
+  string new_note = 2;
+}
+
+message SupportNote {
+  string text = 1;
+  string author = 2;
+  int64 timestamp = 3;
+}
+
+message RadminSupportNotesResponse {
+  repeated SupportNote notes = 1;
+}
+
+message RadminRestoreMediaRequest {
+  uint32 user_id = 1;
+  uint32 days = 2;
+  bool dry_run = 3;
+}
+
+message RadminRestoreMediaResponse {
+  uint32 files_processed = 1;
+}
+
+message RadminFixMediaRequest {
+  uint32 user_id = 1;
+  bool dry_run = 2;
+}
+
+message RadminFixMediaResponse {
+  uint32 files_processed = 1;
+}
+
+message ListMediaRequest {
+  uint32 user_id = 1;
+}
+
+message ListMediaResponse {
+  repeated MediaFile entries = 1;
+}
+
+message RadminMoveAddonRequest {
+  uint32 shared_id = 1;
+  uint32 target_user_id = 2;
+}
+
+message RadminMoveAddonResponse {
+}
+
+message RadminDumpAllAddonsRequest {
+}
+
+message RadminDumpAllAddonsResponse {
+}
+
+message RadminMigrateUserRequest {
+  uint32 user_id = 1;
+  uint32 target_shard = 2;
+}
+
+message RadminMigrateUserResponse {
+}
+
+message RadminMigrateUsersRequest {
+  uint32 source_shard = 1;
+  uint32 target_shard = 2;
+  uint32 count = 3;
+}
+
+message RadminMigrateUsersResponse {
+}
+
+message RadminBalanceUsersRequest {
+  uint32 batch_size = 1;
+  uint32 batch_count = 2;
+  string shards_to_drain = 3;
+}
+
+message RadminBalanceUsersResponse {
+}
+
+message RadminBanUserRequest {
+  uint32 user_id = 1;
+}
+
+message RadminBanUserResponse {
+}
+
+message RadminBecomeUserRequest {
+  uint32 user_id = 1;
+}
+
+message RadminBecomeUserResponse {
+  string token = 1;
+}
+
+message RadminExportRevlogsRequest {
+  uint32 shard = 1;
+  RevlogExportOptions options = 2;
+}
+
+message RadminExportRevlogsResponse {
+}
+
+message RadminRecalculateRatingsRequest {
+  uint32 shared_id = 1;
+}
+
+message RadminRecalculateRatingsResponse {
+}
+
+message RadminBulkRemoveReviewsRequest {
+  repeated uint32 user_ids = 1;
+  string reason = 2;
+}
+
+message RadminBulkRemoveReviewsResponse {
+}
+
+message RadminBulkDisableSharingRequest {
+  repeated uint32 user_ids = 1;
+  string reason = 2;
+}
+
+message RadminBulkDisableSharingResponse {
+}
+
+message DeckSampleNote {
+  repeated SampleField fields = 1;
+}
+
+message SampleField {
+  string name = 1;
+  string value = 2;
+}
+
+message SharedItemInfoResponse {
+  oneof kind {
+    SharedItemListing available = 1;
+    bool missing = 2;
+    bool access_denied = 3;
+  }
+}
+
+message SharedItemListing {
+  repeated Review reviews = 1;
+  bool is_owner = 4;
+  string title = 5;
+  string tags = 6;
+  uint32 size = 7;
+  int64 last_updated = 8;
+  string description = 9;
+  oneof kind {
+    DeckInfo deck = 10;
+    AddonInfo2 addon = 11;
+  }
+  string support_url = 12;
+  uint32 items_shared_by_user = 13;
+  AdminInfo admin_info = 14;
+  bool just_uploaded = 15;
+  bool is_suspended = 16;
+  bool is_copyright_holder = 17;
+  uint32 thumbs_up = 18;
+  uint32 thumbs_down = 19;
+  string original_deck_name = 20;
+  bool too_new_for_rating = 21;
+}
+
+message AdminInfo {
+  string sharer_email = 1;
+  string sharer_ip = 2;
+  uint32 downloads = 3;
+}
+
+message Review {
+  int64 post_timestamp = 1;
+  bool thumbs_up = 2;
+  string body = 4;
+  string reply_text = 5;
+  int64 reply_timestamp = 6;
+  string reviewer_email_if_admin = 7;
+  string reviewer_ip_if_admin = 8;
+}
+
+message DeckInfo {
+  uint32 notes = 1;
+  uint32 audio = 2;
+  uint32 images = 3;
+  repeated DeckSampleNote sample_notes = 4;
+  string download_key = 5;
+}
+
+message AddonInfo2 {
+  bool v2_0 = 1;
+  bool v2_1 = 2;
+  repeated AddonVersion versions = 3;
+}
+
+message AddonVersion {
+  string description = 1;
+  int64 updated_at_secs = 2;
+}
+
+message SharedGetOwnReviewRequest {
+  uint32 shared_id = 1;
+}
+
+message SharedGetOwnReviewResponse {
+  ReviewContent review = 1;
+  string shared_item_title = 2;
+  string support_page = 3;
+}
+
+message ReviewContent {
+  string body = 1;
+  bool thumbs_up = 2;
+}
+
+message SharedSetOwnReviewRequest {
+  uint32 shared_id = 1;
+  ReviewContent review = 2;
+}
+
+message SharedSetOwnReviewResponse {
+}
+
+message SharedReportCopyrightRequest {
+  uint32 shared_id = 1;
+}
+
+message SharedReportCopyrightResponse {
+}
+
+message SharedItemsByAuthorRequest {
+  uint32 shared_id = 1;
+}
+
+message SharedItemsByAuthorResponse {
+  repeated AuthorItem items = 1;
+}
+
+message AuthorItem {
+  uint32 shared_id = 1;
+  string title = 2;
+}
+
+message SharedDeckListResponse {
+  repeated DeckListingRow rows = 1;
+}
+
+message DeckListingRow {
+  uint32 id = 1;
+  string title = 2;
+  uint32 thumbs_up = 3;
+  uint32 thumbs_down = 4;
+  int64 mtime = 5;
+  uint32 notes = 6;
+  uint32 audio = 7;
+  uint32 images = 8;
+}
+
+message AddonListResponse {
+  repeated AddonListingRow rows = 1;
+  UserUploadStatus user_upload_status = 2;
+}
+
+message AddonListingRow {
+  uint32 id = 1;
+  string title = 2;
+  uint32 thumbs_up = 3;
+  uint32 thumbs_down = 4;
+  int64 mtime = 5;
+  int32 max_supported_version = 6;
+}
+
+message SharedListMineRequest {
+}
+
+message SharedListMineResponse {
+  repeated OwnedItem items = 1;
+  repeated OwnedReview reviews = 2;
+  repeated string expired_decks = 3;
+}
+
+message OwnedItem {
+  uint32 id = 1;
+  string title = 2;
+  uint32 thumbs_up = 3;
+  uint32 thumbs_down = 4;
+  int64 mtime = 5;
+  uint32 downloads = 6;
+  int32 max_supported_version = 7;
+}
+
+message OwnedReview {
+  Review review = 1;
+  uint32 item_id = 2;
+  uint32 hash = 3;
+}
+
+message SharedReplyToReviewRequest {
+  uint32 shared_id = 1;
+  uint32 hash = 2;
+  string body = 3;
+}
+
+message SharedReplyToReviewResponse {
+}
+
+message SharedGetAddonInfoRequest {
+  uint32 addon_id = 1;
+}
+
+message SharedGetAddonInfoResponse {
+  AddonEntry addon = 1;
+}
+
+message AddonEntry {
+  uint32 addon_id = 1;
+  string title = 2;
+  string tags = 3;
+  string support_url = 4;
+  string description = 5;
+  repeated AddonBranch branches = 6;
+}
+
+message AddonBranch {
+  uint32 min_version = 1;
+  int32 max_version = 2;
+}
+
+message AddonUploadRequest {
+  AddonEntry info = 1;
+  AddonUploadFile file = 2;
+}
+
+message AddonUploadFile {
+  bytes zip_data = 1;
+  uint32 branch_index = 2;
+}
+
+message UploadAddonResponse {
+  uint32 addon_id = 1;
+}
+
+message SharedRemoveItemRequest {
+  uint32 shared_id = 1;
+}
+
+message SharedRemoveItemResponse {
+}
+
+service AnkiWeb {
+  // POST /svc/shared/remove-item
+  rpc shared_remove_item (SharedRemoveItemRequest) returns (SharedRemoveItemResponse);
+  // POST /svc/shared/get-own-review
+  rpc shared_get_own_review (SharedGetOwnReviewRequest) returns (SharedGetOwnReviewResponse);
+  // POST /svc/shared/set-own-review
+  rpc shared_set_own_review (SharedSetOwnReviewRequest) returns (SharedSetOwnReviewResponse);
+  // POST /svc/shared/report-copyright
+  rpc shared_report_copyright (SharedReportCopyrightRequest) returns (SharedReportCopyrightResponse);
+  // POST /svc/shared/items-by-author
+  rpc shared_items_by_author (SharedItemsByAuthorRequest) returns (SharedItemsByAuthorResponse);
+  // POST /svc/shared/list-mine
+  rpc shared_list_mine (SharedListMineRequest) returns (SharedListMineResponse);
+  // POST /svc/shared/reply-to-review
+  rpc shared_reply_to_review (SharedReplyToReviewRequest) returns (SharedReplyToReviewResponse);
+  // POST /svc/shared/get-addon-info
+  rpc shared_get_addon_info (SharedGetAddonInfoRequest) returns (SharedGetAddonInfoResponse);
+  // POST /svc/decks/deck-list-info
+  rpc decks_deck_list_info (DecksDeckListInfoRequest) returns (DecksDeckListInfoResponse);
+  // POST /svc/decks/create-deck
+  rpc decks_create_deck (DecksCreateDeckRequest) returns (DecksCreateDeckResponse);
+  // POST /svc/decks/rename-deck
+  rpc decks_rename_deck (DecksRenameDeckRequest) returns (DecksRenameDeckResponse);
+  // POST /svc/decks/remove-deck
+  rpc decks_remove_deck (DecksRemoveDeckRequest) returns (DecksRemoveDeckResponse);
+  // POST /svc/decks/select-deck
+  rpc decks_select_deck (DecksSelectDeckRequest) returns (DecksSelectDeckResponse);
+  // POST /svc/decks/deck-share-info
+  rpc decks_deck_share_info (DecksDeckShareInfoRequest) returns (DecksDeckShareInfoResponse);
+  // POST /svc/decks/deck-share
+  rpc decks_deck_share (DecksDeckShareRequest) returns (DecksDeckShareResponse);
+  // POST /svc/decks/deck-share-state
+  rpc decks_deck_share_state (DecksDeckShareStateRequest) returns (DecksDeckShareStateResponse);
+  // POST /svc/study/study-cards
+  rpc study_study_cards (StudyCardsRequest) returns (StudyCardsResponse);
+  // POST /svc/study/upgrade-scheduler
+  rpc study_upgrade_scheduler (StudyUpgradeSchedulerRequest) returns (StudyUpgradeSchedulerResponse);
+  // POST /svc/study/get-deck-limits
+  rpc study_get_deck_limits (StudyGetDeckLimitsRequest) returns (StudyGetDeckLimitsResponse);
+  // POST /svc/study/set-deck-limits
+  rpc study_set_deck_limits (StudySetDeckLimitsRequest) returns (StudySetDeckLimitsResponse);
+  // POST /svc/editor/add-or-update
+  rpc editor_add_or_update (EditorAddOrUpdateRequest) returns (EditorAddOrUpdateResponse);
+  // POST /svc/editor/get-note-info
+  rpc editor_get_note_info (EditorGetNoteInfoRequest) returns (EditorGetNoteInfoResponse);
+  // POST /svc/editor/get-info-for-adding
+  rpc editor_get_info_for_adding (EditorGetInfoForAddingRequest) returns (EditorGetInfoForAddingResponse);
+  // POST /svc/editor/get-notetype-fields
+  rpc editor_get_notetype_fields (EditorGetNotetypeFieldsRequest) returns (EditorGetNotetypeFieldsResponse);
+  // POST /svc/account/get-account-status
+  rpc account_get_account_status (AccountGetAccountStatusRequest) returns (AccountGetAccountStatusResponse);
+  // POST /svc/account/login
+  rpc account_login (AccountLoginRequest) returns (AccountLoginResponse);
+  // POST /svc/account/check-terms
+  rpc account_check_terms (AccountCheckTermsRequest) returns (AccountCheckTermsResponse);
+  // POST /svc/account/confirm-terms
+  rpc account_confirm_terms (AccountConfirmTermsRequest) returns (AccountConfirmTermsResponse);
+  // POST /svc/account/get-settings
+  rpc account_get_settings (AccountGetSettingsRequest) returns (AccountGetSettingsResponse);
+  // POST /svc/account/update-settings
+  rpc account_update_settings (AccountUpdateSettingsRequest) returns (AccountUpdateSettingsResponse);
+  // POST /svc/account/total-media
+  rpc account_total_media (AccountTotalMediaRequest) returns (AccountTotalMediaResponse);
+  // POST /svc/account/remove-account
+  rpc account_remove_account (AccountRemoveAccountRequest) returns (AccountRemoveAccountResponse);
+  // POST /svc/account/signup
+  rpc account_signup (AccountSignupRequest) returns (AccountSignupResponse);
+  // POST /svc/account/verify-email
+  rpc account_verify_email (AccountVerifyEmailRequest) returns (AccountVerifyEmailResponse);
+  // POST /svc/account/resend-verification
+  rpc account_resend_verification (AccountResendVerificationRequest) returns (AccountResendVerificationResponse);
+  // POST /svc/account/reset-password
+  rpc account_reset_password (AccountResetPasswordRequest) returns (AccountResetPasswordResponse);
+  // POST /svc/radmin/lookup-users
+  rpc radmin_lookup_users (RadminLookupUsersRequest) returns (RadminLookupUsersResponse);
+  // POST /svc/radmin/get-user-info
+  rpc radmin_get_user_info (RadminGetUserInfoRequest) returns (RadminGetUserInfoResponse);
+  // POST /svc/radmin/get-collection-backups
+  rpc radmin_get_collection_backups (RadminGetCollectionBackupsRequest) returns (RadminGetCollectionBackupsResponse);
+  // POST /svc/radmin/restore-collection-backup
+  rpc radmin_restore_collection_backup (RadminRestoreCollectionBackupRequest) returns (RadminRestoreCollectionBackupResponse);
+  // POST /svc/radmin/all-shared-items
+  rpc radmin_all_shared_items (RadminAllSharedItemsRequest) returns (RadminAllSharedItemsResponse);
+  // POST /svc/radmin/clear-reviews
+  rpc radmin_clear_reviews (RadminClearReviewsRequest) returns (RadminClearReviewsResponse);
+  // POST /svc/radmin/email-status
+  rpc radmin_email_status (RadminEmailStatusRequest) returns (RadminEmailStatusResponse);
+  // POST /svc/radmin/support-notes
+  rpc radmin_support_notes (RadminSupportNotesRequest) returns (RadminSupportNotesResponse);
+  // POST /svc/radmin/restore-media
+  rpc radmin_restore_media (RadminRestoreMediaRequest) returns (RadminRestoreMediaResponse);
+  // POST /svc/radmin/fix-media
+  rpc radmin_fix_media (RadminFixMediaRequest) returns (RadminFixMediaResponse);
+  // POST /svc/radmin/move-addon
+  rpc radmin_move_addon (RadminMoveAddonRequest) returns (RadminMoveAddonResponse);
+  // POST /svc/radmin/dump-all-addons
+  rpc radmin_dump_all_addons (RadminDumpAllAddonsRequest) returns (RadminDumpAllAddonsResponse);
+  // POST /svc/radmin/migrate-user
+  rpc radmin_migrate_user (RadminMigrateUserRequest) returns (RadminMigrateUserResponse);
+  // POST /svc/radmin/migrate-users
+  rpc radmin_migrate_users (RadminMigrateUsersRequest) returns (RadminMigrateUsersResponse);
+  // POST /svc/radmin/balance-users
+  rpc radmin_balance_users (RadminBalanceUsersRequest) returns (RadminBalanceUsersResponse);
+  // POST /svc/radmin/ban-user
+  rpc radmin_ban_user (RadminBanUserRequest) returns (RadminBanUserResponse);
+  // POST /svc/radmin/become-user
+  rpc radmin_become_user (RadminBecomeUserRequest) returns (RadminBecomeUserResponse);
+  // POST /svc/radmin/export-revlogs
+  rpc radmin_export_revlogs (RadminExportRevlogsRequest) returns (RadminExportRevlogsResponse);
+  // POST /svc/radmin/recalculate-ratings
+  rpc radmin_recalculate_ratings (RadminRecalculateRatingsRequest) returns (RadminRecalculateRatingsResponse);
+  // POST /svc/radmin/bulk-remove-reviews
+  rpc radmin_bulk_remove_reviews (RadminBulkRemoveReviewsRequest) returns (RadminBulkRemoveReviewsResponse);
+  // POST /svc/radmin/bulk-disable-sharing
+  rpc radmin_bulk_disable_sharing (RadminBulkDisableSharingRequest) returns (RadminBulkDisableSharingResponse);
+}

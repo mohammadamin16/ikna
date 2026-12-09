@@ -1,0 +1,42 @@
+{
+  "name": "ikna",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Typed client for AnkiWeb's protobuf API: recovered schema, client and CLI",
+  "scripts": {
+    "gen": "protoc -I proto --plugin=protoc-gen-es=./node_modules/.bin/protoc-gen-es --es_out=src/proto --es_opt=target=ts,import_extension=js proto/ankiweb.proto",
+    "docs": "node scripts/gen-docs.mjs",
+    "build": "tsc -p .",
+    "test": "tsx scripts/smoke.ts",
+    "decks": "tsx src/cli.ts decks",
+    "study": "tsx src/cli.ts study",
+    "search": "tsx src/cli.ts search",
+    "status": "tsx src/cli.ts status",
+    "cookies": "tsx src/browser-cookies.ts"
+  },
+  "devDependencies": {
+    "@bufbuild/protoc-gen-es": "^2.17.0",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0"
+  },
+  "bin": {
+    "ikna": "dist/src/cli.js"
+  },
+  "exports": {
+    ".": "./dist/src/client.js",
+    "./cookies": "./dist/src/cookies.js",
+    "./browser-cookies": "./dist/src/browser-cookies.js",
+    "./proto": "./dist/src/proto/ankiweb_pb.js"
+  },
+  "files": [
+    "dist",
+    "proto",
+    "README.md",
+    "docs"
+  ]
+}
