@@ -177,14 +177,14 @@ export class AnkiWeb {
    * cookies each hop sets. This is what turns a login token into a session.
    */
   async adoptLoginToken(token: string): Promise<void> {
-    let url = `https://${HOST_WEB}/account/ankiuser-login?t=${encodeURIComponent(token)}`;
-    for (let hop = 0; hop < 8 && url; hop++) {
+    let url = `${this.webUrl}/account/ankiuser-login?t=${encodeURIComponent(token)}`;
+    for (let hop = 0; hop < 8; hop++) {
+      const host = new URL(url).hostname;
       const res = await this.fetchImpl(url, {
         method: "GET",
         redirect: "manual",
-        headers: await this.headersFor(new URL(url).hostname, { Accept: "text/html" }),
+        headers: await this.headersFor(host, { Accept: "text/html" }),
       });
-      const host = new URL(res.url || url).hostname;
       this.captureCookies(host, res);
       const loc = res.headers.get("location");
       if (!loc) break;
