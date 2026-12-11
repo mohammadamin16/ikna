@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Ikna app icon</title>
+  <defs>
+    <linearGradient id="night" x2="1" y2="1">
+      <stop stop-color="#554088"/>
+      <stop offset=".52" stop-color="#332257"/>
+      <stop offset="1" stop-color="#1C1534"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#FFF7E3"/>
+      <stop offset="1" stop-color="#F1D9AC"/>
+    </linearGradient>
+    <linearGradient id="spark" x2=".7" y2="1">
+      <stop stop-color="#FFE497"/>
+      <stop offset="1" stop-color="#EEA53D"/>
+    </linearGradient>
+  </defs>
+
+  <!-- A softly lit night-violet tile with clear space around the silhouette. -->
+  <rect x="100" y="110" width="824" height="824" rx="184" fill="#170E29" opacity=".22"/>
+  <rect x="100" y="100" width="824" height="824" rx="184" fill="url(#night)"/>
+  <rect x="102" y="102" width="820" height="820" rx="182" fill="none" stroke="#DDC7FF" stroke-width="4" opacity=".17"/>
+
+  <!-- Rear and middle cards: their different angles keep the stack legible at Dock size. -->
+  <g transform="rotate(15 519 551)">
+    <rect x="310" y="420" width="418" height="283" rx="38" fill="#1B122F" opacity=".36"/>
+    <rect x="310" y="407" width="418" height="283" rx="38" fill="#C09576"/>
+    <rect x="310" y="407" width="418" height="273" rx="38" fill="#DCBE9B"/>
+  </g>
+  <g transform="rotate(-15 476 533)">
+    <rect x="267" y="402" width="418" height="290" rx="38" fill="#241637" opacity=".44"/>
+    <rect x="267" y="390" width="418" height="286" rx="38" fill="#C19B78"/>
+    <rect x="267" y="390" width="418" height="276" rx="38" fill="#EAD2B1"/>
+  </g>
+
+  <!-- Front flashcard and two simple ruled marks. -->
+  <rect x="304" y="353" width="424" height="286" rx="40" fill="#352142" opacity=".26"/>
+  <rect x="304" y="341" width="424" height="286" rx="40" fill="#D4AD85"/>
+  <rect x="304" y="338" width="424" height="278" rx="40" fill="url(#paper)"/>
+  <rect x="306" y="340" width="420" height="274" rx="38" fill="none" stroke="#FFF9E9" stroke-width="4" opacity=".65"/>
+  <path d="M381 457h180m-180 53h115" fill="none" stroke="#79546C" stroke-width="17" stroke-linecap="round"/>
+
+  <!-- One amber spark, separate from the silhouette of the cards. -->
+  <path d="M728 216c10 36 21 47 57 57-36 10-47 21-57 57-10-36-21-47-57-57 36-10 47-21 57-57Z" fill="url(#spark)"/>
+</svg>

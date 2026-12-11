@@ -1,0 +1,63 @@
+version: 1
+requires:
+  platform: macos
+steps:
+  - launch: io.github.mohammadamin16.ikna
+  - tap:
+      text: Start practice
+  - tool: run-sequence
+    args:
+      steps:
+        - tool: await-ui-element
+          args:
+            condition: visible
+            selector:
+              text: Why do stars appear to twinkle?
+        - tool: keyboard
+          args:
+            key: space
+        - tool: await-ui-element
+          args:
+            condition: visible
+            selector:
+              text: Moving layers of air
+        - tool: keyboard
+          args:
+            text: "3"
+        - tool: await-ui-element
+          args:
+            condition: visible
+            selector:
+              text: What gives Mars its reddish color?
+        - tool: keyboard
+          args:
+            key: space
+        - tool: await-ui-element
+          args:
+            condition: visible
+            selector:
+              text: Iron oxides
+        - tool: keyboard
+          args:
+            text: "3"
+        - tool: await-ui-element
+          args:
+            condition: visible
+            selector:
+              text: What is a light-year
+        - tool: keyboard
+          args:
+            key: space
+        - tool: await-ui-element
+          args:
+            condition: visible
+            selector:
+              text: "Distance:"
+        - tool: keyboard
+          args:
+            text: "4"
+        - tool: await-ui-element
+          args:
+            condition: visible
+            selector:
+              text: 3 answers reviewed

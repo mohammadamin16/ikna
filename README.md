@@ -18,7 +18,24 @@ The relevant part of the API, in one picture:
 
 ---
 
-## TL;DR
+## Native Mac app
+
+`desktop/` is a SwiftUI study app for macOS 14 and later. From the repository root on a Mac with Xcode or the Swift command-line tools installed:
+
+```sh
+./desktop/package-app.sh --debug
+open desktop/.build/Ikna.app
+```
+
+Select a practice deck and choose **Start practice** to try it without an account. Press **Space** to reveal an answer and **1–4** for Again, Hard, Good, or Easy. In practice, Again returns the card to the end of the session; other ratings move on. Sample sessions do not write to disk. Transitions respect the system Reduce Motion setting.
+
+**Connect AnkiWeb** loads your deck list and counts. **Study AnkiWeb queue** opens the account's current queue, not necessarily the deck highlighted in the library. Live ratings are submitted to AnkiWeb. The app keeps its login in memory and does not import browser cookies. The reviewer displays selectable text, collection images, and click-to-play audio. **Reveal answer** switches to the card’s back. Only media files from the AnkiWeb study host are loaded; card scripts, custom CSS, and external embeds do not run. If a side has neither readable text nor supported media that loaded, Ikna won’t send a rating. Choose **Review on AnkiWeb** to use the web reviewer instead. Editing and offline sync of real collections are not supported.
+
+If connecting fails with an HTTP error, the message shows the status code and where it occurred: checking your sign-in details, opening your session, or loading your deck list.
+
+Run native tests with `swift test --package-path desktop`. For an optimized local build, use `./desktop/package-app.sh --release`.
+
+## CLI quick start
 
 ```bash
 npm install
@@ -73,12 +90,16 @@ console.log(cards.cards[0].question, cards.cards[0].buttonLabels); // ["<1m","<6
 
 AnkiWeb issues two HttpOnly cookies per host — `ankiweb` (a JWT) and `has_auth=1`.
 
-The web app logs in in two steps, now implemented by `AnkiWeb.login()`:
+The web app starts sign-in with these two requests:
 
 ```
-POST /svc/account/login { username, password }   → { status: AUTHENTICATED, token }
-GET  /account/ankiuser-login?t=<token>           → Set-Cookie on ankiweb.net and ankiuser.net
+POST https://ankiweb.net/svc/account/login { username, password } → { status: AUTHENTICATED, token }
+GET  https://ankiuser.net/account/ankiuser-login?t=<token>
 ```
+
+URL-encode the token as the `t` query parameter. The initial GET goes to `ankiuser.net`, not
+`ankiweb.net`. Follow the server's redirects and keep each session cookie scoped to the host
+that issued it.
 
 If you don't want to store the password, grab the cookies from the browser. Three options:
 
@@ -214,6 +235,11 @@ with or endorsed by Ankitects Pty Ltd.
   (e.g. `AddonInfo2`) because the bundle had none.
 * The client is not rate-limit aware. Be polite: the web app is a single-user session, so hammering
   the API affects the same account.
-* `study-cards` is stateful server-side (it tracks the cards it showed you). Send answers with the
-  `nextCardId` of the *other* card from the batch so the session stays in sync.
+* `study-cards` uses a two-card queue: fetch with `{}`, display the first card, and cache the
+  second if present. For a rating, use the current card's scheduling states and send the
+  cached card's id as `nextCardId` (omit it if there isn't one). The web reviewer promotes the
+  cached card with its original faces, button labels, and states. The reply supplies counts
+  and the new prefetch: use its first card unless it echoes the promoted id, then use its second.
+  Reopen the queue rather than replaying a rating whose outcome is uncertain. See the
+  [study protocol notes](docs/API.md#notes--gotchas) for empty and single-card queues.
 * Not affiliated with Anki.

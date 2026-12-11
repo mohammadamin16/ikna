@@ -22,6 +22,7 @@ export const HOST_STUDY = "ankiuser.net";
 
 /** Endpoint groups served by ankiuser.net; everything else lives on ankiweb.net. */
 const STUDY_GROUPS = new Set(["study", "editor"]);
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
 export interface AnkiWebOptions {
   /** Override the web host (default https://ankiweb.net). */
@@ -81,13 +82,16 @@ export class AnkiWeb {
 
   /** URL for a `/svc/...` path, routed to the correct host. */
   urlFor(path: string): string {
-    return this.originFor(this.hostFor(path)) + path;
+    return this.baseForPath(path) + path;
   }
 
   /** Which host serves a `/svc/<group>/<action>` path. */
   hostFor(path: string): string {
-    const group = path.split("/")[2] ?? "";
-    return STUDY_GROUPS.has(group) ? this.studyHost : this.webHost;
+    return isStudyPath(path) ? this.studyHost : this.webHost;
+  }
+
+  private baseForPath(path: string): string {
+    return isStudyPath(path) ? this.studyUrl : this.webUrl;
   }
 
   /** The base URL belonging to `host`. */
@@ -110,7 +114,7 @@ export class AnkiWeb {
   /** Low-level: POST raw protobuf bytes, return raw response bytes. */
   async raw(path: string, body?: Uint8Array, init?: { signal?: AbortSignal; host?: string }): Promise<Uint8Array> {
     const host = init?.host ?? this.hostFor(path);
-    const origin = this.originFor(host);
+    const origin = init?.host !== undefined ? this.originFor(host) : this.baseForPath(path);
     const res = await this.send(`${origin}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/octet-stream" },
@@ -130,7 +134,7 @@ export class AnkiWeb {
   /** Perform a GET request (for the few query-string endpoints). */
   async get(path: string, query: Record<string, string | number | bigint> = {}, init?: { host?: string }) {
     const host = init?.host ?? this.hostFor(path);
-    const origin = this.originFor(host);
+    const origin = init?.host !== undefined ? this.originFor(host) : this.baseForPath(path);
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries(query)) qs.set(k, String(v));
     const url = `${origin}${path}${qs.size ? `?${qs}` : ""}`;
@@ -158,8 +162,8 @@ export class AnkiWeb {
    * Log in with username/password and populate the per-host cookie jar.
    *
    * The web app does this in two steps:
-   *   1. POST /svc/account/login                    → { status, token }
-   *   2. GET  /account/ankiuser-login?t=<token>     → Set-Cookie on both hosts
+   *   1. POST /svc/account/login on the web host                 → { status, token }
+   *   2. GET  /account/ankiuser-login?t=<token> on the study host → redirects and Set-Cookie
    */
   async login(username: string, password: string) {
     const res = await this.rpc("/svc/account/login", pb.AccountLoginRequestSchema, pb.AccountLoginResponseSchema, {
@@ -177,19 +181,56 @@ export class AnkiWeb {
    * cookies each hop sets. This is what turns a login token into a session.
    */
   async adoptLoginToken(token: string): Promise<void> {
-    let url = `${this.webUrl}/account/ankiuser-login?t=${encodeURIComponent(token)}`;
-    for (let hop = 0; hop < 8; hop++) {
-      const host = new URL(url).hostname;
-      const res = await this.fetchImpl(url, {
-        method: "GET",
-        redirect: "manual",
-        headers: await this.headersFor(host, { Accept: "text/html" }),
-      });
-      this.captureCookies(host, res);
-      const loc = res.headers.get("location");
-      if (!loc) break;
-      url = new URL(loc, url).toString();
+    let url: URL;
+    let serviceOrigins: Set<string>;
+    try {
+      url = new URL(this.studyUrl);
+      serviceOrigins = new Set([url.origin, new URL(this.webUrl).origin]);
+      url.pathname = `${url.pathname.replace(/\/+$/, "")}/account/ankiuser-login`;
+      url.search = `t=${encodeURIComponent(token)}`;
+      url.hash = "";
+    } catch {
+      throw new AnkiWebError("Invalid login token exchange URL.", 0);
     }
+
+    for (let hop = 0; hop < 8; hop++) {
+      if ((url.protocol !== "https:" && url.protocol !== "http:") ||
+          !serviceOrigins.has(url.origin) || url.username || url.password) {
+        throw new AnkiWebError("Unsafe login token exchange URL.", 0);
+      }
+
+      let res: Response;
+      try {
+        res = await this.send(url.toString(), {
+          method: "GET",
+          redirect: "manual",
+          headers: { Accept: "text/html", Origin: url.origin },
+        }, { host: url.hostname, referer: `${url.origin}/` });
+      } catch {
+        // Fetch errors can include the full request URL or headers.
+        throw new AnkiWebError("Login token exchange request failed.", 0);
+      }
+      if (res.ok) return;
+      if (!REDIRECT_STATUSES.has(res.status)) {
+        throw new AnkiWebError(`Login token exchange failed (HTTP ${res.status}).`, res.status);
+      }
+
+      const location = res.headers.get("location");
+      if (!location?.trim()) {
+        throw new AnkiWebError("Login token exchange redirect is missing a location.", res.status);
+      }
+      let next: URL;
+      try {
+        next = new URL(location, url);
+      } catch {
+        throw new AnkiWebError("Invalid login token exchange redirect.", res.status);
+      }
+      if (url.protocol === "https:" && next.protocol === "http:") {
+        throw new AnkiWebError("Login token exchange cannot downgrade HTTPS.", res.status);
+      }
+      url = next;
+    }
+    throw new AnkiWebError("Login token exchange redirect limit exceeded.", 0);
   }
 
   /** Seed the jar from a raw `Cookie:` header copied out of DevTools. */
@@ -462,7 +503,7 @@ export class AnkiWeb {
 
   private async send(
     url: string,
-    init: Pick<RequestInit, "method" | "headers" | "body">,
+    init: Pick<RequestInit, "method" | "headers" | "body" | "redirect">,
     opts: { host: string; signal?: AbortSignal; referer?: string },
   ): Promise<Response> {
     const ctrl = new AbortController();
@@ -489,6 +530,10 @@ export class AnkiWeb {
     const lines = res.headers.getSetCookie?.() ?? [];
     if (lines.length) this.cookies.setFromSetCookie(host, lines);
   }
+}
+
+function isStudyPath(path: string): boolean {
+  return STUDY_GROUPS.has(path.split("/")[2] ?? "");
 }
 
 function fixed(url: string): string {

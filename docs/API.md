@@ -22,7 +22,7 @@ The two hosts issue **different** session cookies. Sending an `ankiweb.net` cook
 | host | path | request | response | notes |
 |---|---|---|---|---|
 | ankiweb | `POST /svc/account/get-account-status` | [`AccountGetAccountStatusRequest`](#accountgetaccountstatusrequest) | [`AccountGetAccountStatusResponse`](#accountgetaccountstatusresponse) | Is the session cookie valid? |
-| ankiweb | `POST /svc/account/login` | [`AccountLoginRequest`](#accountloginrequest) | [`AccountLoginResponse`](#accountloginresponse) | Email + password → token (then GET /account/ankiuser-login?t=…) |
+| ankiweb | `POST /svc/account/login` | [`AccountLoginRequest`](#accountloginrequest) | [`AccountLoginResponse`](#accountloginresponse) | Email + password → token (then `GET https://ankiuser.net/account/ankiuser-login?t=…`) |
 | ankiweb | `POST /svc/account/get-settings` | [`AccountGetSettingsRequest`](#accountgetsettingsrequest) | [`AccountGetSettingsResponse`](#accountgetsettingsresponse) | Current email |
 | ankiweb | `POST /svc/account/update-settings` | [`AccountUpdateSettingsRequest`](#accountupdatesettingsrequest) | [`AccountUpdateSettingsResponse`](#accountupdatesettingsresponse) | Change password or email |
 | ankiweb | `POST /svc/account/total-media` | [`AccountTotalMediaRequest`](#accounttotalmediarequest) | [`AccountTotalMediaResponse`](#accounttotalmediaresponse) | Bytes used by media |
@@ -2020,12 +2020,24 @@ The two hosts issue **different** session cookies. Sending an `ankiweb.net` cook
 ## Notes & gotchas
 
 * **`403`** means *no/expired cookie for this host*. `404` almost always means *wrong host*.
-* `POST /svc/account/login` returns a `token`; the session cookies are only set by
-  `GET /account/ankiuser-login?t=<token>` (which redirects between hosts).
-* `study-cards` is stateful: send `{}` to fetch cards, then `{answer, nextCardId}`
-  to submit one answer and receive the next cards.
-* `nextCardId` is the id of the *other* card you were already shown, so the server
-  knows which one you are not answering.
+* On successful sign-in, `POST https://ankiweb.net/svc/account/login` returns a token.
+  URL-encode it as the `t` query parameter and start the navigation with
+  `GET https://ankiuser.net/account/ankiuser-login?t=<token>`, not on `ankiweb.net`.
+  Follow the server's redirects and keep each session cookie scoped to its issuing host.
+* `study-cards` is stateful. Request `{}` and keep the first card as current and the
+  second (if any) as the prefetched next card. An empty initial queue has nothing to rate.
+* When rating the current card, send its `nextStates.current` and the matching
+  `again`, `hard`, `good`, or `easy` state (buttons 1–4). Set `nextCardId` to the
+  prefetched card's id, or omit it if there is no prefetched card. The web reviewer
+  promotes the **cached card object**: its faces, button labels and scheduling states
+  come from that object, not the rating reply.
+* The reply updates the counts and replenishes the prefetch slot. Use the second reply
+  card if the first echoes the promoted id, otherwise use the first. If that slot
+  is empty, there is no follower; a promoted card is still current. With no card to
+  promote, the web reviewer goes to the finished page and still submits the last rating.
+* Wait for the previous rating request before submitting the next. If a rating's
+  outcome is uncertain, reopen the queue instead of replaying the write: a missing
+  or unusable reply does not prove the server rejected it.
 * Deck and shared-item ids are **snowflake-ish int64s** ( `1.7e12`), not small ints —
   keep them as `bigint` in JS.
 * Shared-library listing endpoints are GET with query params (`search`, `sort`), and
